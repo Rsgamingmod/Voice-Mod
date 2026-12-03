@@ -1,203 +1,103 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI Voice Clone Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Village Bus Simulator - Test Demo</title>
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#090d18;color:white;
- font-family:Arial,sans-serif;
-}
-header{
- padding:22px;text-align:center;
- background:#111a2d;border-bottom:1px solid #26334e;
-}
-header h1{margin:0;color:#7c9cff;font-size:27px}
-header p{color:#aab7d1;font-size:13px}
-.container{max-width:650px;margin:25px auto;padding:15px}
-.card{
- background:#121c30;padding:22px;border-radius:17px;
- border:1px solid #293957;margin-bottom:18px;
-}
-h2{font-size:19px;margin-top:0}
-label{display:block;margin:15px 0 8px;color:#cbd5e1}
-input,textarea{
- width:100%;padding:14px;border-radius:9px;
- border:1px solid #344563;background:#0b1323;
- color:white;font-size:15px;
-}
-textarea{height:130px;resize:vertical}
-button{
- width:100%;padding:15px;border:0;border-radius:10px;
- background:linear-gradient(90deg,#5865f2,#a044ff);
- color:white;font-size:16px;font-weight:bold;
- margin-top:15px;cursor:pointer;
-}
-button:disabled{opacity:.5}
-button.secondary{background:#263958}
-.status{color:#a8b8d5;font-size:14px;margin-top:12px}
-audio{width:100%;margin-top:15px}
-.small{font-size:12px;color:#93a4c3;line-height:1.6}
-#download{display:none;text-align:center;color:#8fb4ff;margin-top:15px}
-footer{text-align:center;color:#8290aa;padding:20px;font-size:12px}
+  *{box-sizing:border-box} body{margin:0;overflow:hidden;background:#101820;font-family:Arial,sans-serif;color:white}
+  #hud{position:fixed;top:12px;left:12px;z-index:5;background:#0009;padding:10px 13px;border:1px solid #ffffff35;border-radius:12px;font-size:13px;line-height:1.5}
+  #title{font-weight:800;font-size:15px;color:#ffd36a}
+  #help{position:fixed;top:12px;right:12px;z-index:5;background:#0009;padding:10px;border-radius:12px;font-size:12px;max-width:190px}
+  #controls{position:fixed;bottom:18px;left:0;right:0;z-index:6;display:flex;justify-content:space-between;align-items:end;padding:0 18px;pointer-events:none}
+  .cluster{display:flex;gap:10px;pointer-events:auto}
+  button{border:1px solid #ffffff66;background:#111c;color:white;border-radius:15px;padding:15px 17px;font-size:14px;font-weight:bold;min-width:62px;touch-action:none}
+  button:active{background:#a85d18}
+  #pedals{display:flex;flex-direction:column;gap:9px}
+  #pedals button{min-width:76px}
+  #night{position:fixed;top:100px;right:12px;z-index:7;background:#38234f}
+  #hint{position:fixed;bottom:118px;left:50%;transform:translateX(-50%);background:#0009;padding:8px 12px;border-radius:10px;font-size:12px;white-space:nowrap}
+  @media(min-width:800px){#controls{padding:0 40px 20px}.cluster button{font-size:16px;padding:16px 22px}}
 </style>
 </head>
 <body>
-
-<header>
-<h1>🎙️ AI VOICE CLONE</h1>
-<p>Upload • Clone • Generate • Download</p>
-</header>
-
-<div class="container">
-
-<div class="card">
-<h2>01. Upload Your Voice</h2>
-<label>Voice Name</label>
-<input id="voiceName" placeholder="My Voice">
-
-<label>Select Audio (MP3 / WAV / M4A)</label>
-<input id="audioFile" type="file"
-accept="audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,audio/*">
-
-<p class="small">
-Upload only your own voice or a voice you have permission to clone.
-Clear audio of around 1–2 minutes is recommended.
-</p>
-
-<button id="cloneBtn" onclick="cloneVoice()">CLONE MY VOICE</button>
-<div class="status" id="cloneStatus">No voice uploaded yet.</div>
+<div id="hud"><div id="title">🚌 VILLAGE BUS SIMULATOR</div><div id="speed">Speed: 0 km/h</div><div id="location">Location: Halli Road</div><div id="clock">Time: Day</div></div>
+<div id="help">PC: W / ↑ accelerate · S / ↓ brake · A/D steer<br>Mobile: use the buttons below</div>
+<button id="night">🌙 Night Mode</button>
+<div id="hint">Test demo • Follow the village road</div>
+<div id="controls">
+  <div class="cluster"><button id="left">◀ LEFT</button><button id="right">RIGHT ▶</button></div>
+  <div id="pedals"><button id="brake">BRAKE</button><button id="gas">ACCEL</button></div>
 </div>
-
-<div class="card">
-<h2>02. Generate Speech</h2>
-
-<label>Your Voice</label>
-<input id="voiceId" placeholder="Clone your voice first" readonly>
-
-<label>Enter Your Dialogue</label>
-<textarea id="textInput" placeholder="Type what you want your cloned voice to speak..."></textarea>
-
-<button id="generateBtn" onclick="generateSpeech()">GENERATE VOICE</button>
-
-<div class="status" id="generateStatus"></div>
-
-<audio id="audioPlayer" controls style="display:none"></audio>
-
-<a id="download" download="my-cloned-voice.mp3">
-DOWNLOAD MP3
-</a>
-</div>
-
-<div class="card">
-<h2>03. Voice Settings</h2>
-<label>Voice Speed</label>
-<input type="range" id="speed" min="0.7" max="1.2" step="0.1" value="1">
-<p class="small">Adjust the speaking speed.</p>
-</div>
-
-</div>
-
-<footer>AI VOICE CLONE STUDIO | Powered by ElevenLabs</footer>
-
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
-/* REPLACE THIS WITH YOUR BACKEND URL */
-const API_URL = "https://voice-mod-7eh6.onrender.com";
-
-const voiceBox = document.getElementById("voiceId");
-const savedVoice = localStorage.getItem("my_voice_id");
-
-if(savedVoice) voiceBox.value = savedVoice;
-
-async function cloneVoice(){
- const file = document.getElementById("audioFile").files[0];
- const name = document.getElementById("voiceName").value.trim();
-
- if(!file){alert("Please upload your voice audio.");return;}
- if(!name){alert("Please enter voice name.");return;}
-
- if(file.size > 25*1024*1024){
-   alert("Audio file must be below 25 MB.");return;
+(() => {
+ const scene=new THREE.Scene(); scene.background=new THREE.Color(0x87c9ed); scene.fog=new THREE.Fog(0x87c9ed,75,260);
+ const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);
+ camera.position.set(0,5,11);
+ const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; document.body.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x65734b,2));
+ const sun=new THREE.DirectionalLight(0xffffff,2.2); sun.position.set(-30,60,20); sun.castShadow=true; scene.add(sun);
+ const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.9});
+ const grass=mat(0x5e9145), road=mat(0x34383b), line=mat(0xf4e8c5), dirt=mat(0x94734b);
+ function box(w,h,d,m,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+ // Ground and long village road
+ box(500,.2,500,grass,0,-.18,-120);
+ box(11,.12,500,road,0,-.04,-120);
+ for(let z=100;z>-370;z-=18){box(.14,.025,7,line,0,.04,z)}
+ // roadside shoulders
+ box(2,.08,500,dirt,-6.5,-.05,-120); box(2,.08,500,dirt,6.5,-.05,-120);
+ // roadside fields, houses, signboards, trees
+ const trunk=mat(0x634126), leaves=mat(0x236b35), wall=mat(0xd8b98a), roof=mat(0x8e3e2e), white=mat(0xf4f0df);
+ function tree(x,z){box(.55,3,.55,trunk,x,1.4,z);let crown=new THREE.Mesh(new THREE.SphereGeometry(2.1,10,8),leaves);crown.position.set(x,4,z);crown.castShadow=true;scene.add(crown)}
+ function house(x,z){box(5,3.2,4,wall,x,1.6,z);let r= new THREE.Mesh(new THREE.ConeGeometry(3.8,2.1,4),roof);r.rotation.y=Math.PI/4;r.position.set(x,4.1,z);r.castShadow=true;scene.add(r);box(1,1.8,.12,mat(0x65452e),x, .9,z-2.08)}
+ for(let z=75;z>-350;z-=27){tree(-10-(z%3),z);tree(10+(z%4),z-10);if(z%54===0){house(-17,z-8);house(18,z-20)}}
+ // village sign
+ box(5,.22,.22,mat(0x4b3020),-8,3,-34);box(.2,3,.2,trunk,-8,1.5,-34);
+ const sign=box(4.8,1.2,.15,mat(0x147344),-8,3.7,-34);
+ // simple lettering using canvas texture
+ const cv=document.createElement('canvas');cv.width=512;cv.height=128;const ctx=cv.getContext('2d');ctx.fillStyle='#12683b';ctx.fillRect(0,0,512,128);ctx.fillStyle='white';ctx.font='bold 54px Arial';ctx.textAlign='center';ctx.fillText('ನಮ್ಮ ಹಳ್ಳಿ • VILLAGE',256,82);
+ const tex=new THREE.CanvasTexture(cv);sign.material=new THREE.MeshBasicMaterial({map:tex});
+ // bus model placeholder
+ const bus=new THREE.Group();scene.add(bus);
+ const blue=mat(0x1267b4), glass=new THREE.MeshStandardMaterial({color:0x9ed9ee,metalness:.1,roughness:.25}), black=mat(0x151719), tire=mat(0x111111);
+ let body=new THREE.Mesh(new THREE.BoxGeometry(3.2,3.1,7.4),blue);body.position.y=2.15;body.castShadow=true;bus.add(body);
+ let top=new THREE.Mesh(new THREE.BoxGeometry(3.08,1.25,6.8),glass);top.position.set(0,2.75,-.05);bus.add(top);
+ let front=new THREE.Mesh(new THREE.BoxGeometry(3.25,.55,.15),mat(0xf2d46b));front.position.set(0,3.25,3.72);bus.add(front);
+ // front windscreen
+ let wind=new THREE.Mesh(new THREE.BoxGeometry(2.8,1.15,.08),glass);wind.position.set(0,3.15,3.77);bus.add(wind);
+ for(let z of [-2.5,2.5])for(let x of [-1.65,1.65]){let wh=new THREE.Mesh(new THREE.CylinderGeometry(.58,.58,.28,16),tire);wh.rotation.z=Math.PI/2;wh.position.set(x,.62,z);bus.add(wh)}
+ for(let x of [-1,1]){let lamp=new THREE.Mesh(new THREE.BoxGeometry(.55,.35,.1),mat(0xfff2a0));lamp.position.set(x,1.2,3.78);bus.add(lamp)}
+ bus.position.set(0,0,18);
+ // wildlife: deer-like silhouettes beside forest
+ function animal(x,z){let g=new THREE.Group();let b=new THREE.Mesh(new THREE.BoxGeometry(.7,.8,1.4),mat(0x9b6a3e));b.position.y=.9;g.add(b);let h=new THREE.Mesh(new THREE.SphereGeometry(.28,8,8),mat(0x9b6a3e));h.position.set(0,1.45,.72);g.add(h);for(let xx of [-.22,.22])for(let zz of [-.45,.45]){let l=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.7,6),mat(0x4d3828));l.position.set(xx,.4,zz);g.add(l)}g.position.set(x,0,z);scene.add(g)}
+ animal(-12,-125);animal(13,-165);animal(-13,-210);
+ // ghost event, transparent pale figure appears on road in night mode
+ const ghost=new THREE.Group();scene.add(ghost);
+ let gm=new THREE.MeshBasicMaterial({color:0xe8f7ff,transparent:true,opacity:.78});
+ let gh=new THREE.Mesh(new THREE.SphereGeometry(.7,16,12),gm);gh.position.y=2.6;ghost.add(gh);
+ let gb=new THREE.Mesh(new THREE.ConeGeometry(.85,2.3,12),gm);gb.position.y=1.1;ghost.add(gb);ghost.position.set(0,0,-92);ghost.visible=false;
+ let speed=0,steer=0,night=false,ghostTimer=0;const keys={};let gasOn=false,brakeOn=false,leftOn=false,rightOn=false;
+ function bindHold(id,key){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>keys[key]=false))}
+ bindHold('gas','gas');bindHold('brake','brake');bindHold('left','left');bindHold('right','right');
+ addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+ function setNight(v){night=v;scene.background=new THREE.Color(night?0x080d20:0x87c9ed);scene.fog.color.set(night?0x080d20:0x87c9ed);sun.intensity=night?.18:2.2;document.getElementById('clock').textContent='Time: '+(night?'Night 👻':'Day ☀️');document.getElementById('night').textContent=night?'☀️ Day Mode':'🌙 Night Mode';}
+ document.getElementById('night').onclick=()=>setNight(!night);
+ const clock=new THREE.Clock();
+ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
+  if(keys['w']||keys['arrowup']||keys.gas)speed=Math.min(32,speed+13*dt);else speed=Math.max(0,speed-3.5*dt);
+  if(keys['s']||keys['arrowdown']||keys.brake)speed=Math.max(0,speed-25*dt);
+  if(keys['a']||keys['arrowleft']||keys.left)steer=Math.max(-1,steer-2.5*dt);else if(keys['d']||keys['arrowright']||keys.right)steer=Math.min(1,steer+2.5*dt);else steer*=.9;
+  bus.position.x=Math.max(-3.4,Math.min(3.4,bus.position.x+steer*speed*.12*dt));bus.position.z-=speed*dt*.65;
+  // Keep scenery scrolling to create an endless road
+  if(bus.position.z < -230){bus.position.z=18;ghost.visible=false}
+  camera.position.x+=(bus.position.x*.55-camera.position.x)*.06;camera.position.z=bus.position.z+11;camera.lookAt(bus.position.x,1.8,bus.position.z-10);
+  ghostTimer+=dt;if(night&&ghostTimer>18){ghost.visible=true;ghost.position.z=bus.position.z-28;ghostTimer=0;setTimeout(()=>{ghost.visible=false},5000)}
+  document.getElementById('speed').textContent='Speed: '+Math.round(speed*3.2)+' km/h';
+  document.getElementById('location').textContent=bus.position.z>-55?'Location: Halli Road':'Location: Forest Road';
+  renderer.render(scene,camera);
  }
-
- const btn=document.getElementById("cloneBtn");
- const status=document.getElementById("cloneStatus");
-
- btn.disabled=true;
- status.textContent="Uploading and cloning your voice...";
-
- try{
-   const form=new FormData();
-   form.append("audio",file);
-   form.append("name",name);
-
-   const response=await fetch(API_URL+"/api/clone",{
-     method:"POST",body:form
-   });
-
-   const data=await response.json();
-   if(!response.ok) throw new Error(data.error || "Clone failed");
-
-   localStorage.setItem("my_voice_id",data.voice_id);
-   voiceBox.value=data.voice_id;
-   status.textContent="✅ Your voice has been cloned successfully!";
- }catch(error){
-   status.textContent="❌ "+error.message;
- }finally{
-   btn.disabled=false;
- }
-}
-
-async function generateSpeech(){
- const voice_id=localStorage.getItem("my_voice_id");
- const text=document.getElementById("textInput").value.trim();
-
- if(!voice_id){alert("Clone your voice first.");return;}
- if(!text){alert("Enter your dialogue.");return;}
-
- const btn=document.getElementById("generateBtn");
- const status=document.getElementById("generateStatus");
-
- btn.disabled=true;
- status.textContent="Generating your voice...";
-
- try{
-   const response=await fetch(API_URL+"/api/speech",{
-     method:"POST",
-     headers:{"Content-Type":"application/json"},
-     body:JSON.stringify({
-       voice_id,
-       text,
-       speed:Number(document.getElementById("speed").value)
-     })
-   });
-
-   if(!response.ok){
-     const error=await response.json();
-     throw new Error(error.error || "Generation failed");
-   }
-
-   const blob=await response.blob();
-   const url=URL.createObjectURL(blob);
-
-   const player=document.getElementById("audioPlayer");
-   player.src=url;
-   player.style.display="block";
-
-   const download=document.getElementById("download");
-   download.href=url;
-   download.style.display="block";
-
-   status.textContent="✅ Voice generated successfully!";
- }catch(error){
-   status.textContent="❌ "+error.message;
- }finally{
-   btn.disabled=false;
- }
-}
+ animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
 </script>
-</body>
-</html>
+</body></html>
