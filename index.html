@@ -1,4 +1,353 @@
+
 <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jungle Survival 3D</title>
+<style>
+*{margin:0;box-sizing:border-box}
+body{overflow:hidden;background:#102510;font-family:Arial}
+canvas{display:block}
+#hud{
+ position:absolute;top:15px;left:15px;
+ color:white;font-weight:bold;
+ background:#0009;padding:12px;
+ border-radius:10px;line-height:2;
+}
+#joystick{
+ position:absolute;bottom:25px;left:25px;
+ width:120px;height:120px;border-radius:50%;
+ background:#ffffff44;border:2px solid white;
+ touch-action:none;
+}
+#stick{
+ width:50px;height:50px;border-radius:50%;
+ background:white;position:absolute;
+ left:33px;top:33px;
+}
+#buttons{
+ position:absolute;bottom:35px;right:20px;
+ display:flex;gap:12px;
+}
+button{
+ width:70px;height:70px;border-radius:50%;
+ border:2px solid white;
+ background:#176b2d;color:white;
+ font-weight:bold;
+}
+#start{
+ position:absolute;inset:0;
+ background:#000c;color:white;
+ display:flex;align-items:center;
+ justify-content:center;text-align:center;
+}
+#start button{width:auto;border-radius:12px;padding:15px 25px}
+</style>
+</head>
+<body>
+
+<div id="hud">
+🌴 JUNGLE SURVIVAL<br>
+❤️ HEALTH: <span id="health">100</span><br>
+⏱️ TIME: <span id="time">0</span>
+</div>
+
+<div id="joystick"><div id="stick"></div></div>
+
+<div id="buttons">
+<button id="run">RUN</button>
+<button id="jump">JUMP</button>
+</div>
+
+<div id="start">
+<div>
+<h1>🌴 JUNGLE SURVIVAL</h1>
+<p>Escape from the Tiger 🐅</p><br>
+<button onclick="startGame()">START GAME</button>
+</div>
+</div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x829d76);
+scene.fog=new THREE.Fog(0x829d76,20,110);
+
+const camera=new THREE.PerspectiveCamera(
+70,innerWidth/innerHeight,0.1,200
+);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x263c20,2));
+
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(20,40,20);
+sun.castShadow=true;
+scene.add(sun);
+
+// GROUND
+const ground=new THREE.Mesh(
+new THREE.PlaneGeometry(300,300),
+new THREE.MeshStandardMaterial({color:0x315b2b})
+);
+ground.rotation.x=-Math.PI/2;
+ground.receiveShadow=true;
+scene.add(ground);
+
+// ROAD
+const road=new THREE.Mesh(
+new THREE.PlaneGeometry(7,300),
+new THREE.MeshStandardMaterial({color:0x766b4b})
+);
+road.rotation.x=-Math.PI/2;
+road.position.y=.02;
+scene.add(road);
+
+// TREES
+function createTree(x,z){
+const tree=new THREE.Group();
+
+const trunk=new THREE.Mesh(
+new THREE.CylinderGeometry(.25,.4,4,8),
+new THREE.MeshStandardMaterial({color:0x684326})
+);
+trunk.position.y=2;
+tree.add(trunk);
+
+for(let i=0;i<3;i++){
+const leaves=new THREE.Mesh(
+new THREE.ConeGeometry(2.3-i*.3,3,8),
+new THREE.MeshStandardMaterial({color:0x175328})
+);
+leaves.position.y=4+i*1.2;
+tree.add(leaves);
+}
+
+tree.position.set(x,0,z);
+scene.add(tree);
+}
+
+for(let z=15;z>-250;z-=7){
+createTree(-7-Math.random()*15,z);
+createTree(7+Math.random()*15,z);
+}
+
+// PLAYER
+const player=new THREE.Group();
+scene.add(player);
+
+const shirt=new THREE.MeshStandardMaterial({color:0x245da0});
+const skin=new THREE.MeshStandardMaterial({color:0xc58b62});
+const pants=new THREE.MeshStandardMaterial({color:0x292929});
+
+function body(geo,mat,x,y,z){
+const m=new THREE.Mesh(geo,mat);
+m.position.set(x,y,z);
+m.castShadow=true;
+player.add(m);
+return m;
+}
+
+body(new THREE.BoxGeometry(.7,.9,.4),shirt,0,1.2,0);
+body(new THREE.SphereGeometry(.25,12,12),skin,0,1.85,0);
+
+const leg1=body(new THREE.BoxGeometry(.23,.75,.25),pants,-.18,.42,0);
+const leg2=body(new THREE.BoxGeometry(.23,.75,.25),pants,.18,.42,0);
+
+player.position.set(0,0,5);
+
+// TIGER
+const tiger=new THREE.Group();
+scene.add(tiger);
+
+const orange=new THREE.MeshStandardMaterial({color:0xe78b26});
+const black=new THREE.MeshStandardMaterial({color:0x17110b});
+
+function tigerPart(geo,mat,x,y,z){
+const m=new THREE.Mesh(geo,mat);
+m.position.set(x,y,z);
+tiger.add(m);
+return m;
+}
+
+tigerPart(new THREE.BoxGeometry(1.5,.7,.7),orange,0,.8,0);
+tigerPart(new THREE.SphereGeometry(.4,12,12),orange,0,1,-.7);
+
+for(let x of [-.25,.25]){
+tigerPart(new THREE.SphereGeometry(.1),black,x,1.1,-1);
+}
+
+for(let x of [-.45,.45]){
+for(let z of [-.22,.22]){
+tigerPart(new THREE.CylinderGeometry(.1,.13,.5,8),orange,x,.35,z);
+}
+}
+
+for(let i=0;i<5;i++){
+tigerPart(new THREE.BoxGeometry(.13,.75,.73),black,-.55+i*.27,.8,0);
+}
+
+tiger.position.set(0,0,20);
+
+// MOVEMENT
+let started=false;
+let health=100;
+let seconds=0;
+let speed=5;
+let running=false;
+let vx=0,vy=0,jumpSpeed=0;
+let gameOver=false;
+
+const keys={};
+
+window.addEventListener("keydown",e=>{
+keys[e.key.toLowerCase()]=true;
+if(e.code==="Space")jump();
+});
+
+window.addEventListener("keyup",e=>{
+keys[e.key.toLowerCase()]=false;
+});
+
+let mx=0,my=0;
+const joy=document.getElementById("joystick");
+const stick=document.getElementById("stick");
+
+function joystickMove(e){
+const r=joy.getBoundingClientRect();
+let dx=e.clientX-r.left-60;
+let dy=e.clientY-r.top-60;
+const d=Math.hypot(dx,dy);
+if(d>40){dx*=40/d;dy*=40/d}
+mx=dx/40;
+my=dy/40;
+stick.style.transform=`translate(${dx}px,${dy}px)`;
+}
+
+joy.addEventListener("pointerdown",e=>{
+joy.setPointerCapture(e.pointerId);
+joystickMove(e);
+});
+joy.addEventListener("pointermove",e=>{
+if(e.buttons)joystickMove(e);
+});
+joy.addEventListener("pointerup",()=>{
+mx=0;my=0;
+stick.style.transform="translate(0,0)";
+});
+
+document.getElementById("run").addEventListener("pointerdown",()=>running=true);
+document.getElementById("run").addEventListener("pointerup",()=>running=false);
+document.getElementById("run").addEventListener("pointercancel",()=>running=false);
+
+function jump(){
+if(started&&!gameOver&&player.position.y<=0.01)
+jumpSpeed=7;
+}
+
+document.getElementById("jump").onclick=jump;
+
+function startGame(){
+started=true;
+document.getElementById("start").style.display="none";
+}
+
+let last=performance.now();
+
+function animate(now){
+requestAnimationFrame(animate);
+
+let dt=Math.min((now-last)/1000,.04);
+last=now;
+
+if(started&&!gameOver){
+
+seconds+=dt;
+document.getElementById("time").textContent=Math.floor(seconds);
+
+let forward=(keys.w||keys.arrowup?1:0)
+-(keys.s||keys.arrowdown?1:0)-my;
+
+let side=(keys.d||keys.arrowright?1:0)
+-(keys.a||keys.arrowleft?1:0)+mx;
+
+let length=Math.hypot(forward,side);
+
+if(length>.1){
+let moveSpeed=running||keys.shift?10:5;
+player.position.x+=side/length*moveSpeed*dt;
+player.position.z-=forward/length*moveSpeed*dt;
+player.rotation.y=Math.atan2(side,forward);
+}
+
+player.position.x=THREE.MathUtils.clamp(player.position.x,-25,25);
+
+// JUMP
+jumpSpeed-=18*dt;
+player.position.y+=jumpSpeed*dt;
+if(player.position.y<0){
+player.position.y=0;
+jumpSpeed=0;
+}
+
+// TIGER CHASE
+let dx=player.position.x-tiger.position.x;
+let dz=player.position.z-tiger.position.z;
+let distance=Math.hypot(dx,dz);
+
+let tigerSpeed=3.5+Math.min(seconds*.04,3);
+
+if(distance>1.5){
+tiger.position.x+=dx/distance*tigerSpeed*dt;
+tiger.position.z+=dz/distance*tigerSpeed*dt;
+tiger.rotation.y=Math.atan2(dx,-dz);
+}
+
+// ATTACK
+if(distance<2 && player.position.y<.5){
+health-=25*dt;
+document.getElementById("health").textContent=Math.max(0,Math.floor(health));
+}
+
+if(health<=0){
+gameOver=true;
+document.getElementById("start").style.display="flex";
+document.getElementById("start").innerHTML=
+"<div><h1>🐅 GAME OVER</h1><p>Survived "+Math.floor(seconds)+" seconds</p><br><button onclick='location.reload()'>RESTART</button></div>";
+}
+
+// THIRD PERSON CAMERA
+camera.position.lerp(
+new THREE.Vector3(player.position.x,player.position.y+5,player.position.z+9),
+.12
+);
+camera.lookAt(player.position.x,player.position.y+1,player.position.z-3);
+}
+
+renderer.render(scene,camera);
+}
+
+camera.position.set(0,5,14);
+camera.lookAt(0,1,0);
+requestAnimationFrame(animate);
+
+window.addEventListener("resize",()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
+
 <html lang="en">
 <head>
 <meta charset="UTF-8">
