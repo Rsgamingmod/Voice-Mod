@@ -24,7 +24,7 @@
 <div id="hud"><div id="title">🚌 VILLAGE BUS SIMULATOR</div><div id="speed">Speed: 0 km/h</div><div id="location">Location: Halli Road</div><div id="clock">Time: Day</div></div>
 <div id="help">PC: W / ↑ accelerate · S / ↓ brake · A/D steer<br>Mobile: use the buttons below</div>
 <button id="night">🌙 Night Mode</button>
-<div id="hint">Test demo • Follow the village road</div>
+<div id="hint">Hold ACCEL to drive • Use LEFT / RIGHT to steer</div>
 <div id="controls">
   <div class="cluster"><button id="left">◀ LEFT</button><button id="right">RIGHT ▶</button></div>
   <div id="pedals"><button id="brake">BRAKE</button><button id="gas">ACCEL</button></div>
@@ -44,13 +44,13 @@
  // Ground and long village road
  box(500,.2,500,grass,0,-.18,-120);
  box(11,.12,500,road,0,-.04,-120);
- for(let z=100;z>-370;z-=18){box(.14,.025,7,line,0,.04,z)}
+ for(let z=100;z>-370;z-=18){let mark=box(.14,.025,7,line,0,.04,z);mark.userData.roadside=true}
  // roadside shoulders
  box(2,.08,500,dirt,-6.5,-.05,-120); box(2,.08,500,dirt,6.5,-.05,-120);
  // roadside fields, houses, signboards, trees
  const trunk=mat(0x634126), leaves=mat(0x236b35), wall=mat(0xd8b98a), roof=mat(0x8e3e2e), white=mat(0xf4f0df);
- function tree(x,z){box(.55,3,.55,trunk,x,1.4,z);let crown=new THREE.Mesh(new THREE.SphereGeometry(2.1,10,8),leaves);crown.position.set(x,4,z);crown.castShadow=true;scene.add(crown)}
- function house(x,z){box(5,3.2,4,wall,x,1.6,z);let r= new THREE.Mesh(new THREE.ConeGeometry(3.8,2.1,4),roof);r.rotation.y=Math.PI/4;r.position.set(x,4.1,z);r.castShadow=true;scene.add(r);box(1,1.8,.12,mat(0x65452e),x, .9,z-2.08)}
+ function tree(x,z){let t=box(.55,3,.55,trunk,x,1.4,z);t.userData.roadside=true;let crown=new THREE.Mesh(new THREE.SphereGeometry(2.1,10,8),leaves);crown.position.set(x,4,z);crown.castShadow=true;crown.userData.roadside=true;scene.add(crown)}
+ function house(x,z){let h=box(5,3.2,4,wall,x,1.6,z);h.userData.roadside=true;let r= new THREE.Mesh(new THREE.ConeGeometry(3.8,2.1,4),roof);r.rotation.y=Math.PI/4;r.position.set(x,4.1,z);r.castShadow=true;r.userData.roadside=true;scene.add(r);let d=box(1,1.8,.12,mat(0x65452e),x,.9,z-2.08);d.userData.roadside=true}
  for(let z=75;z>-350;z-=27){tree(-10-(z%3),z);tree(10+(z%4),z-10);if(z%54===0){house(-17,z-8);house(18,z-20)}}
  // village sign
  box(5,.22,.22,mat(0x4b3020),-8,3,-34);box(.2,3,.2,trunk,-8,1.5,-34);
@@ -78,7 +78,7 @@
  let gh=new THREE.Mesh(new THREE.SphereGeometry(.7,16,12),gm);gh.position.y=2.6;ghost.add(gh);
  let gb=new THREE.Mesh(new THREE.ConeGeometry(.85,2.3,12),gm);gb.position.y=1.1;ghost.add(gb);ghost.position.set(0,0,-92);ghost.visible=false;
  let speed=0,steer=0,night=false,ghostTimer=0;const keys={};let gasOn=false,brakeOn=false,leftOn=false,rightOn=false;
- function bindHold(id,key){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>keys[key]=false))}
+ function bindHold(id,key){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>keys[key]=false))}
  bindHold('gas','gas');bindHold('brake','brake');bindHold('left','left');bindHold('right','right');
  addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
  function setNight(v){night=v;scene.background=new THREE.Color(night?0x080d20:0x87c9ed);scene.fog.color.set(night?0x080d20:0x87c9ed);sun.intensity=night?.18:2.2;document.getElementById('clock').textContent='Time: '+(night?'Night 👻':'Day ☀️');document.getElementById('night').textContent=night?'☀️ Day Mode':'🌙 Night Mode';}
@@ -88,10 +88,20 @@
   if(keys['w']||keys['arrowup']||keys.gas)speed=Math.min(32,speed+13*dt);else speed=Math.max(0,speed-3.5*dt);
   if(keys['s']||keys['arrowdown']||keys.brake)speed=Math.max(0,speed-25*dt);
   if(keys['a']||keys['arrowleft']||keys.left)steer=Math.max(-1,steer-2.5*dt);else if(keys['d']||keys['arrowright']||keys.right)steer=Math.min(1,steer+2.5*dt);else steer*=.9;
-  bus.position.x=Math.max(-3.4,Math.min(3.4,bus.position.x+steer*speed*.12*dt));bus.position.z-=speed*dt*.65;
-  // Keep scenery scrolling to create an endless road
-  if(bus.position.z < -230){bus.position.z=18;ghost.visible=false}
-  camera.position.x+=(bus.position.x*.55-camera.position.x)*.06;camera.position.z=bus.position.z+11;camera.lookAt(bus.position.x,1.8,bus.position.z-10);
+  bus.position.x=Math.max(-3.4,Math.min(3.4,bus.position.x+steer*speed*.12*dt));
+  // Scroll the world toward the bus so forward movement is clearly visible.
+  const travel = speed * dt * 0.9;
+  scene.children.forEach(obj=>{
+    if(obj.userData.roadside || obj.userData.animal || obj.userData.housePart){
+      obj.position.z += travel;
+      if(obj.position.z > 35) obj.position.z -= 470;
+    }
+  });
+  ghost.position.z += travel;
+  if(ghost.position.z > 25) ghost.visible=false;
+  camera.position.x+=(bus.position.x*.55-camera.position.x)*.06;
+  camera.position.z=29;
+  camera.lookAt(bus.position.x,1.8,10);
   ghostTimer+=dt;if(night&&ghostTimer>18){ghost.visible=true;ghost.position.z=bus.position.z-28;ghostTimer=0;setTimeout(()=>{ghost.visible=false},5000)}
   document.getElementById('speed').textContent='Speed: '+Math.round(speed*3.2)+' km/h';
   document.getElementById('location').textContent=bus.position.z>-55?'Location: Halli Road':'Location: Forest Road';
